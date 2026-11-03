@@ -7,9 +7,13 @@ const path = require("path");
 
 const Stripe = require("stripe");
 
-const stripe = Stripe(
-  process.env.STRIPE_SECRET_KEY
-);
+const stripe = process.env.STRIPE_SECRET_KEY
+  ? Stripe(process.env.STRIPE_SECRET_KEY)
+  : null;
+
+// HesabPay Production API
+const HESABPAY_API_KEY = process.env.HESABPAY_API_KEY;
+const HESABPAY_API_URL = "https://api.hesab.com";
 const app = express();
 
 app.use(cors());
