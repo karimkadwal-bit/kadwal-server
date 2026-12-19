@@ -2126,13 +2126,104 @@ app.get("/seller-status/:email", async (req, res) => {
   }
 
 });
-const PORT =
-  process.env.PORT || 3000;
+// ================= 7% COMMISSION & HESABPAY =================
+
+app.post("/create-commission-order", async (req, res) => {
+  try {
+    const {
+      productName,
+      productPrice,
+      productImage,
+      sellerEmail,
+      customerName,
+      customerPhone,
+      customerAddress,
+      customerCity,
+    } = req.body;
+
+    const price = Number(productPrice);
+    const commissionRate = 7;
+    const commissionAmount = Number(((price * commissionRate) / 100).toFixed(2));
+    const sellerAmount = Number((price - commissionAmount).toFixed(2));
+
+    const newOrder = await Order.create({
+      productName,
+      productPrice: String(price),
+      productImage,
+      sellerEmail,
+      customerName,
+      customerPhone,
+      customerAddress,
+      customerCity,
+      status: `Pending | Commission (7%): ${commissionAmount} | Seller Share: ${sellerAmount}`,
+    });
+
+    await Notification.create({
+      sellerEmail: sellerEmail || "admin",
+      message: `New Order: ${productName} | Total: ${price} | Kadwal Commission (7%): ${commissionAmount} | Seller: ${sellerAmount}`,
+      type: "Order",
+      orderId: newOrder._id.toString(),
+    });
+
+    res.json({
+      success: true,
+      orderId: newOrder._id,
+      totalPrice: price,
+      commissionAmount,
+      sellerAmount,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Order Error" });
+  }
+});
+
+app.post("/pay-commission", async (req, res) => {
+  try {
+    const { orderId, commissionAmount, productName } = req.body;
+
+    if (!HESABPAY_API_KEY) {
+      return res.json({
+        success: true,
+        simulated: true,
+        message: "HesabPay Key not configured yet. Commission recorded in test mode.",
+      });
+    }
+
+    const response = await fetch(`${HESABPAY_API_URL}/api/v1/payment/create-session`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${HESABPAY_API_KEY}`,
+      },
+      body: JSON.stringify({
+        amount: commissionAmount,
+        currency: "AFN",
+        reference_id: orderId,
+        description: `Kadwal Marketplace 7% Commission - ${productName}`,
+        return_url: `${req.protocol}://${req.get("host")}/success.html`,
+        cancel_url: `${req.protocol}://${req.get("host")}/cancel.html`,
+      }),
+    });
+
+    const data = await response.json();
+    res.json({ success: true, paymentUrl: data.payment_url || data.url, data });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "HesabPay Error" });
+  }
+});
+
+app.put("/order-status/:id", async (req, res) => {
+  try {
+    const { status } = req.body;
+    const updated = await Order.findByIdAndUpdate(req.params.id, { status }, { new: true });
+    res.json({ success: true, order: updated });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Status Update Failed" });
+  }
+});
+
+const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-
-  console.log(
-    "Server Running"
-  );
-
+  console.log("Server Running");
 });
