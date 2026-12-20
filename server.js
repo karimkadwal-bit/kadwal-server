@@ -2204,8 +2204,9 @@ app.post("/pay-commission", async (req, res) => {
             price: Number(commissionAmount),
           },
         ],
-        redirect_success_url: `https://github.io`,
+                redirect_success_url: `https://github.io`,
         redirect_failure_url: `https://github.io`,
+
       }),
     });
 
