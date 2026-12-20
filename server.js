@@ -17,7 +17,8 @@ const HESABPAY_API_URL = "https://api.hesab.com";
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
+
 
 // MongoDB Connection
 // MongoDB Secure Connection
@@ -38,29 +39,8 @@ mongoose.connect(MONGODB_URI)
     process.exit(1);
   });
 
-const storage = multer.diskStorage({
+const upload = multer({ storage: multer.memoryStorage() });
 
-  destination: (req, file, cb) => {
-
-    cb(null, "uploads/");
-
-  },
-
-  filename: (req, file, cb) => {
-
-    cb(
-      null,
-      Date.now() +
-      path.extname(file.originalname)
-    );
-
-  }
-
-});
-
-const upload = multer({
-  storage
-});
 
 // User Schema
 const UserSchema = new mongoose.Schema({
@@ -1168,19 +1148,12 @@ app.use(
 );
 
 // Upload Image
-app.post(
-  "/upload-image",
-  upload.single("image"),
-  (req, res) => {
+app.post("/upload-image", upload.single("image"), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: "No image uploaded" });
+  const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`;
+  res.json({ imageUrl: base64Image, isBase64: true });
+});
 
-    res.json({
-      imageUrl:
-        "/uploads/" +
-        req.file.filename
-    });
-
-  }
-);
 app.put(
   "/increase-quantity/:id",
   async (req, res) => {
