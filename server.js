@@ -2205,10 +2205,18 @@ app.post("/pay-commission", async (req, res) => {
       }),
     });
 
-    const data = await response.json();
-    res.json({ success: true, paymentUrl: data.payment_url || data.url, data });
+        const data = await response.json();
+    console.log("HesabPay Response:", data);
+    const link = data.payment_url || data.url || data.checkout_url || data.redirect_url || (data.data && data.data.url);
+    res.json({
+      success: true,
+      paymentUrl: link,
+      message: link ? "Redirecting to HesabPay..." : "HesabPay Response: " + JSON.stringify(data),
+      data
+    });
   } catch (err) {
-    res.status(500).json({ success: false, message: "HesabPay Error" });
+    res.status(500).json({ success: false, message: "HesabPay Error: " + err.message });
+
   }
 });
 
