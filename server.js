@@ -2189,21 +2189,26 @@ app.post("/pay-commission", async (req, res) => {
       });
     }
 
-    const response = await fetch(`${HESABPAY_API_URL}/api/v1/payment/create-session`, {
+        const response = await fetch(`${HESABPAY_API_URL}/api/v1/payment/create-session`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${HESABPAY_API_KEY}`,
+        Authorization: `API-KEY ${HESABPAY_API_KEY}`,
       },
       body: JSON.stringify({
-        amount: commissionAmount,
-        currency: "AFN",
-        reference_id: orderId,
-        description: `Kadwal Marketplace 7% Commission - ${productName}`,
-        return_url: `${req.protocol}://${req.get("host")}/success.html`,
-        cancel_url: `${req.protocol}://${req.get("host")}/cancel.html`,
+        user_id: orderId,
+        items: [
+          {
+            id: orderId,
+            name: `Kadwal Marketplace 7% Commission - ${productName}`,
+            price: Number(commissionAmount),
+          },
+        ],
+        redirect_success_url: `https://github.io`,
+        redirect_failure_url: `https://github.io`,
       }),
     });
+
 
         const data = await response.json();
     console.log("HesabPay Response:", data);
