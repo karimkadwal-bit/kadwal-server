@@ -2533,44 +2533,91 @@ async function loadSellerReviews() {
   }
 
       }
+// ================= 7% COMMISSION & HESABPAY CHECKOUT =================
+
 async function startPayment() {
+  const method = document.getElementById("paymentMethod").value;
+  const customerName = document.getElementById("customerName").value.trim();
+  const customerPhone = document.getElementById("customerPhone").value.trim();
+  const customerAddress = document.getElementById("customerAddress").value.trim();
+  const customerCity = document.getElementById("customerCity").value.trim();
+  const msgBox = document.getElementById("paymentMessage");
 
-  const method =
-    document.getElementById("paymentMethod").value;
-
-  const customerName =
-    document.getElementById("customerName").value.trim();
-
-  const customerPhone =
-    document.getElementById("customerPhone").value.trim();
-
-  const customerAddress =
-    document.getElementById("customerAddress").value.trim();
-
-  const customerCity =
-    document.getElementById("customerCity").value.trim();
-
-  if (!customerName ||
-      !customerPhone ||
-      !customerAddress ||
-      !customerCity) {
-
+  if (!customerName || !customerPhone || !customerAddress || !customerCity) {
     alert("Please complete all checkout information.");
     return;
   }
 
   if (method === "cash") {
-
     await checkout();
-
     return;
   }
 
   if (method === "online") {
+    const totalText = document.getElementById("totalPrice")?.innerText || "0";
+    const totalPrice = Number(totalText.replace(/[^0-9.]/g, "")) || 0;
 
-    await payWithStripe();
+    if (totalPrice <= 0) {
+      alert("Your shopping cart is empty!");
+      return;
+    }
 
-    return;
+    try {
+      if (msgBox) msgBox.innerHTML = "Calculating 7% Kadwal Commission...";
+
+      const orderRes = await fetch(API + "/create-commission-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productName: "Cart Order (" + customerName + ")",
+          productPrice: totalPrice,
+          productImage: "",
+          sellerEmail: localStorage.getItem("selectedSellerEmail") || "admin@kadwal.com",
+          customerName,
+          customerPhone,
+          customerAddress,
+          customerCity,
+        }),
+      });
+
+      const orderData = await orderRes.json();
+      if (!orderData.success) {
+        alert("Could not create order");
+        return;
+      }
+
+      const payRes = await fetch(API + "/pay-commission", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: orderData.orderId,
+          commissionAmount: orderData.commissionAmount,
+          productName: "Kadwal Marketplace Order",
+        }),
+      });
+
+      const payData = await payRes.json();
+
+      if (msgBox) {
+        msgBox.innerHTML = `
+          <div style="padding:12px; background:#1e293b; border-radius:8px; margin-top:10px; border:1px solid #3b82f6;">
+            <p style="color:#4ade80; font-weight:bold;">✅ Order Registered!</p>
+            <p>Total Price: <b>${orderData.totalPrice}</b></p>
+            <p>Kadwal Commission (7%): <b>${orderData.commissionAmount}</b></p>
+            <p>Pay Directly to Seller (93%): <b>${orderData.sellerAmount}</b></p>
+            <p style="font-size:13px; color:#cbd5e1;">Please send the remaining ${orderData.sellerAmount} directly to the seller via HesabPay or Cash.</p>
+          </div>
+        `;
+      }
+
+      if (payData.paymentUrl) {
+        window.location.href = payData.paymentUrl;
+      } else {
+        alert(payData.message || "7% Commission recorded! Pay remaining amount directly to seller.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("HesabPay Payment Error");
+    }
   }
-
 }
