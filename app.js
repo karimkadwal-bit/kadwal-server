@@ -121,8 +121,8 @@ async function addProduct() {
     
   alert("Image Uploaded");
   
-  const productImage =
-    API + uploadData.imageUrl;
+    const productImage = uploadData.isBase64 ? uploadData.imageUrl : (API + uploadData.imageUrl);
+
   
   const res = await fetch(
     API + "/add-product",
