@@ -19,6 +19,10 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 
+app.get('/', (req, res) => {
+  res.redirect('https://onrender.com');
+});
+
 
 // MongoDB Connection
 // MongoDB Secure Connection
