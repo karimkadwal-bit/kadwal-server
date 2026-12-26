@@ -839,7 +839,7 @@ app.post("/checkout", async (req, res) => {
         productName: item.productName,
         productPrice: item.productPrice,
         productImage: item.productImage,
-        sellerEmail: item.sellerEmail || "",
+        sellerEmail: item.sellerEmail || "admin@kadwal.com",
         customerName,
         customerPhone,
         customerAddress,
@@ -849,14 +849,15 @@ app.post("/checkout", async (req, res) => {
 
       await order.save();
 
-      const notification = new Notification({
-        sellerEmail: item.sellerEmail || "",
+            const notification = new Notification({
+        sellerEmail: item.sellerEmail || "admin@kadwal.com",
         message: "New order received from " + customerName,
         type: "Order",
         orderId: order._id.toString()
       });
 
       await notification.save();
+
     }
 
     await Cart.deleteMany({});
