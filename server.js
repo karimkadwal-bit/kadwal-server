@@ -611,6 +611,16 @@ app.get("/products", async (req, res) => {
   }
 
 });
+// دا کرښه ورزیاته کړئ ترڅو که وېب‌سایټ په /api/products پسې هم ګرځي نو سمدستي ځواب ورکړي
+app.get("/api/products", async (req, res) => {
+  try {
+    const products = await Product.find();
+    res.json(products);
+  } catch (error) {
+    res.status(500).send("Failed To Load Products");
+  }
+});
+
 
 // Delete Product
 app.delete("/delete-product/:id", async (req, res) => {
