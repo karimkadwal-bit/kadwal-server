@@ -811,98 +811,60 @@ app.delete("/remove-from-cart/:id", async (req, res) => {
 });
 // Checkout
 app.post("/checkout", async (req, res) => {
+  try {
+    const {
+      customerName,
+      customerPhone,
+      customerAddress,
+      customerCity,
+      paymentMethod
+    } = req.body;
 
+    const cartItems = await Cart.find();
 
-try {
+    if (!cartItems || cartItems.length === 0) {
+      return res.status(400).send("Cart is empty");
+    }
 
-  const {
-  customerName,
-  customerPhone,
-  customerAddress,
-  customerCity
-} = req.body;
+    for (const item of cartItems) {
+      if (item.productId && mongoose.Types.ObjectId.isValid(item.productId)) {
+        const product = await Product.findById(item.productId);
+        if (product) {
+          product.stock = Math.max(0, (product.stock || 0) - (item.quantity || 1));
+          await product.save();
+        }
+      }
 
-const cartItems =
-  await Cart.find();
+      const order = new Order({
+        productName: item.productName,
+        productPrice: item.productPrice,
+        productImage: item.productImage,
+        sellerEmail: item.sellerEmail || "",
+        customerName,
+        customerPhone,
+        customerAddress,
+        customerCity,
+        paymentMethod: paymentMethod || "Cash on delivery"
+      });
 
-for (const item of cartItems) {
-  
-  console.log("Item:", item);
-console.log("ProductId:", item.productId);
+      await order.save();
 
-  const product =
-    await Product.findById(
-      item.productId
-    );
+      const notification = new Notification({
+        sellerEmail: item.sellerEmail || "",
+        message: "New order received from " + customerName,
+        type: "Order",
+        orderId: order._id.toString()
+      });
 
-  if (product) {
+      await notification.save();
+    }
 
-    product.stock =
-      Math.max(
-        0,
-        product.stock - 
-        (item.quantity || 1)
-      );
-
-    await product.save();
-
+    await Cart.deleteMany({});
+    res.send("Order Placed Successfully");
+  } catch (error) {
+    console.log("Checkout Error:", error);
+    res.status(500).send("Checkout Failed: " + error.message);
   }
-
-  const order =
-    new Order({
-      productName: item.productName,
-      productPrice: item.productPrice,
-      productImage: item.productImage,
-sellerEmail: item.sellerEmail,
-      customerName,
-    customerPhone,
-    customerAddress,
-    customerCity
-      
-    });
-
-  await order.save();
-  const notification =
-  new Notification({
-
-    sellerEmail: item.sellerEmail,
-
-    message:
-      "New order received from " +
-      customerName,
-
-    type: "Order",
-
-    orderId: order._id.toString()
-
-  });
-
-await notification.save();
-
-}
-
-await Cart.deleteMany({});
-
-res.send(
-  "Order Placed Successfully"
-);
-
-
-
-} catch (error) {
-
-
-console.log(error);
-
-res.status(500).send(
-  "Checkout Failed"
-);
-
-
-
-}
-
-
 });
 
 
