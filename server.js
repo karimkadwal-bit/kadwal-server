@@ -16,12 +16,13 @@ const HESABPAY_API_KEY = process.env.HESABPAY_API_KEY;
 const HESABPAY_API_URL = "https://api.hesab.com";
 const app = express();
 
-app.use(cors());
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+app.options('*', cors());
 app.use(express.json({ limit: "10mb" }));
-
-app.get('/', (req, res) => {
-  res.redirect('https://onrender.com');
-});
 
 
 // MongoDB Connection
