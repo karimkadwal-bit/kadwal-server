@@ -105,12 +105,12 @@ productName: String,
 productPrice: String,
 productImage: String,
   sellerEmail: String,
-
+  customerEmail:String,
   customerName: String,
 customerPhone: String,
 customerAddress: String,
 customerCity: String,
-
+paymentMethod:String,
 
 status: {
 type: String,
@@ -813,6 +813,7 @@ app.delete("/remove-from-cart/:id", async (req, res) => {
 app.post("/checkout", async (req, res) => {
   try {
     const {
+      customerEmail,
       customerName,
       customerPhone,
       customerAddress,
@@ -840,6 +841,7 @@ app.post("/checkout", async (req, res) => {
         productPrice: item.productPrice,
         productImage: item.productImage,
         sellerEmail: item.sellerEmail || "admin@kadwal.com",
+        customerEmail: customerEmail ? String(customerEmail).toLowerCase() : "",
         customerName,
         customerPhone,
         customerAddress,
@@ -871,25 +873,18 @@ app.post("/checkout", async (req, res) => {
 
 // Get Orders
 app.get("/orders", async (req, res) => {
-
   try {
-
-    const orders =
-      await Order.find();
-
+    const { email } = req.query;
+    const filter = email ? { customerEmail: String(email).toLowerCase() } : {};
+    const orders = await Order.find(filter).sort({ _id: -1 });
     res.json(orders);
-
   } catch (error) {
-
     console.log(error);
-
-    res.status(500).send(
-      "Failed To Load Orders"
-    );
-
+    res.status(500).send("Failed To Load Orders");
   }
-
 });
+
+
 
 // Update Order Status
 app.put(
