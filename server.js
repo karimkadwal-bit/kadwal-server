@@ -621,6 +621,14 @@ app.get("/api/products", async (req, res) => {
     res.status(500).send("Failed To Load Products");
   }
 });
+app.get("/seller-products/:email", async (req, res) => {
+  try {
+    const products = await Product.find({ sellerEmail: req.params.email }).sort({ _id: -1 });
+    res.json(products);
+  } catch (err) {
+    res.status(500).json([]);
+  }
+});
 
 
 // Delete Product
