@@ -1500,6 +1500,24 @@ app.get(
 
   }
 );
+app.get("/my-chats/:user", async (req, res) => {
+  try {
+    const u = req.params.user.trim().toLowerCase();
+    const shortName = u.split("@")[0];
+    const chats = await Chat.find({
+      $or: [
+        { sender: new RegExp(`^${u}$`, "i") },
+        { receiver: new RegExp(`^${u}$`, "i") },
+        { sender: new RegExp(`^${shortName}$`, "i") },
+        { receiver: new RegExp(`^${shortName}$`, "i") }
+      ]
+    }).sort({ createdAt: 1 });
+    res.json(chats);
+  } catch (error) {
+    res.status(500).json([]);
+  }
+});
+
 app.post(
   "/seller-signup",
   async (req, res) => {
