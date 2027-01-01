@@ -481,81 +481,86 @@ const user = new User({
 
 });
 // login
+const nodemailer = require("nodemailer");
+const resetCodes = new Map();
+
+const mailer = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
+
 app.post("/login", async (req, res) => {
-
-
-try {
-
-
-const { email, password } = req.body;
-
-const user =
-  await User.findOne({
-    email
-  });
-
-if (!user) {
-
-  return res.json({
-    message:
-    "Invalid Email Or Password",
-    isAdmin: false
-  });
-
-}
-
-const match =
-  await bcrypt.compare(
-    password,
-    user.password
-  );
-
-if (!match) {
-
-  return res.json({
-  message: "Login Successful",
-  isAdmin: false,
-  email: user.email
+  try {
+    const { email, password } = req.body;
+    const user = await User.findOne({ email: new RegExp(`^${email.trim()}$`, "i") });
+    if (!user) {
+      return res.json({ message: "Invalid Email Or Password", isAdmin: false });
+    }
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) {
+      return res.json({ message: "Invalid Email Or Password", isAdmin: false });
+    }
+    if (user.isAdmin) {
+      return res.json({ message: "Admin Login Success", isAdmin: true, email: user.email });
+    }
+    return res.json({ message: "Login Successful", isAdmin: false, email: user.email });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Login Failed" });
+  }
 });
 
-}
+app.post("/forgot-password", async (req, res) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const user = await User.findOne({ email: new RegExp(`^${email}$`, "i") });
+    if (!user) {
+      return res.status(404).json({ message: "No account found with this email" });
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    resetCodes.set(email, { code, expires: Date.now() + 10 * 60 * 1000 });
 
-if (user.isAdmin) {
+    await mailer.sendMail({
+      from: `"KADWAL Marketplace" <${process.env.EMAIL_USER}>`,
+      to: user.email,
+      subject: "KADWAL — Password Reset Code",
+      text: `Your KADWAL password reset code is: ${code}\nThis code expires in 10 minutes.`,
+    });
 
-  return res.json({
-    message:
-    "Admin Login Success",
-    isAdmin: true
-  });
-
-}
-
-return res.json({
-  message:
-  "Login Successful",
-  isAdmin: false
+    res.json({ message: "Reset code sent to your email" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Could not send email. Try again later." });
+  }
 });
 
+app.post("/reset-password", async (req, res) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const code = String(req.body.code || "").trim();
+    const newPassword = String(req.body.newPassword || "");
 
+    const record = resetCodes.get(email);
+    if (!record || record.code !== code || Date.now() > record.expires) {
+      return res.status(400).json({ message: "Invalid or expired reset code" });
+    }
+    if (newPassword.length < 4) {
+      return res.status(400).json({ message: "Password must be at least 4 characters" });
+    }
 
-} catch (error) {
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await User.updateOne({ email: new RegExp(`^${email}$`, "i") }, { $set: { password: hashedPassword } });
+    resetCodes.delete(email);
 
-
-console.log(error);
-
-res.status(500).json({
-  message:
-  "Login Failed"
+    res.json({ message: "Password updated successfully" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Failed to reset password" });
+  }
 });
-
-
-
-}
-
-
-});
-
-
 
 // Add Product
 app.post("/add-product", async (req, res) => {
