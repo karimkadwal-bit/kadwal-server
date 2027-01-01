@@ -193,16 +193,20 @@ const ChatSchema = new mongoose.Schema({
   voice: String,
 
   image: {
-  type: String,
-  default: ""
-},
+    type: String,
+    default: ""
+  },
 
   sender: String,
 
+  receiver: String,
+
+  productId: String,
+
   seen: {
-  type: Boolean,
-  default: false
-},
+    type: Boolean,
+    default: false
+  },
 
   createdAt: {
     type: Date,
@@ -210,6 +214,7 @@ const ChatSchema = new mongoose.Schema({
   }
 
 });
+
 
 const Chat = mongoose.model("Chat", ChatSchema);
 
