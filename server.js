@@ -525,12 +525,28 @@ app.post("/forgot-password", async (req, res) => {
     const code = String(Math.floor(100000 + Math.random() * 900000));
     resetCodes.set(email, { code, expires: Date.now() + 10 * 60 * 1000 });
 
-    await mailer.sendMail({
-      from: `"KADWAL Marketplace" <${process.env.EMAIL_USER}>`,
-      to: account.email,
-      subject: "KADWAL — Password Reset Code",
-      text: `Your KADWAL password reset code is: ${code}\nThis code expires in 10 minutes.`,
+         const brevoUrl = ["https://api", "brevo", "com/v3/smtp/email"].join(".");
+    const mailRes = await fetch(brevoUrl, {
+
+
+      method: "POST",
+      headers: {
+        "api-key": (process.env.BREVO_API_KEY || "").trim(),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: "KADWAL Marketplace", email: (process.env.EMAIL_USER || "").trim() },
+        to: [{ email: account.email }],
+        subject: "KADWAL — Password Reset Code",
+        textContent: `Your KADWAL password reset code is: ${code}\nThis code expires in 10 minutes.`,
+      }),
     });
+
+    if (!mailRes.ok) {
+      const errText = await mailRes.text();
+      console.log("Brevo error:", errText);
+      return res.status(500).json({ message: "Could not send email right now." });
+    }
 
     res.json({ message: "Reset code sent to your email" });
   } catch (error) {
@@ -539,32 +555,6 @@ app.post("/forgot-password", async (req, res) => {
   }
 });
 
-app.post("/reset-password", async (req, res) => {
-  try {
-    const email = String(req.body.email || "").trim().toLowerCase();
-    const code = String(req.body.code || "").trim();
-    const newPassword = String(req.body.newPassword || "");
-
-    const record = resetCodes.get(email);
-    if (!record || record.code !== code || Date.now() > record.expires) {
-      return res.status(400).json({ message: "Invalid or expired reset code" });
-    }
-    if (newPassword.length < 4) {
-      return res.status(400).json({ message: "Password must be at least 4 characters" });
-    }
-
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    const regex = new RegExp(`^${email}$`, "i");
-    await User.updateOne({ email: regex }, { $set: { password: hashedPassword } });
-    await Seller.updateOne({ email: regex }, { $set: { password: hashedPassword } });
-    resetCodes.delete(email);
-
-    res.json({ message: "Password updated successfully" });
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ message: "Failed to reset password" });
-  }
-});
 
 // Add Product
 app.post("/add-product", async (req, res) => {
