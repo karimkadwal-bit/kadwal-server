@@ -512,12 +512,12 @@ app.post("/login", async (req, res) => {
     res.status(500).json({ message: "Login Failed" });
   }
 });
-
 app.post("/forgot-password", async (req, res) => {
   try {
     const email = String(req.body.email || "").trim().toLowerCase();
-    const user = await User.findOne({ email: new RegExp(`^${email}$`, "i") });
-    if (!user) {
+    const regex = new RegExp(`^${email}$`, "i");
+    const account = (await User.findOne({ email: regex })) || (await Seller.findOne({ email: regex }));
+    if (!account) {
       return res.status(404).json({ message: "No account found with this email" });
     }
     const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -525,7 +525,7 @@ app.post("/forgot-password", async (req, res) => {
 
     await mailer.sendMail({
       from: `"KADWAL Marketplace" <${process.env.EMAIL_USER}>`,
-      to: user.email,
+      to: account.email,
       subject: "KADWAL — Password Reset Code",
       text: `Your KADWAL password reset code is: ${code}\nThis code expires in 10 minutes.`,
     });
@@ -552,7 +552,9 @@ app.post("/reset-password", async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await User.updateOne({ email: new RegExp(`^${email}$`, "i") }, { $set: { password: hashedPassword } });
+    const regex = new RegExp(`^${email}$`, "i");
+    await User.updateOne({ email: regex }, { $set: { password: hashedPassword } });
+    await Seller.updateOne({ email: regex }, { $set: { password: hashedPassword } });
     resetCodes.delete(email);
 
     res.json({ message: "Password updated successfully" });
