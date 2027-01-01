@@ -485,10 +485,12 @@ const nodemailer = require("nodemailer");
 const resetCodes = new Map();
 
 const mailer = nodemailer.createTransport({
-  service: "gmail",
+  host: "https://gmail.com",
+  port: 465,
+  secure: true,
   auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
+    user: (process.env.EMAIL_USER || "").trim(),
+    pass: (process.env.EMAIL_PASS || "").replace(/\s+/g, ""),
   },
 });
 
