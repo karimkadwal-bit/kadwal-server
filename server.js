@@ -554,6 +554,32 @@ app.post("/forgot-password", async (req, res) => {
     res.status(500).json({ message: "Could not send email. Try again later." });
   }
 });
+app.post("/reset-password", async (req, res) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const code = String(req.body.code || "").trim();
+    const newPassword = String(req.body.newPassword || "");
+
+    const record = resetCodes.get(email);
+    if (!record || record.code !== code || Date.now() > record.expires) {
+      return res.status(400).json({ message: "Invalid or expired reset code" });
+    }
+    if (newPassword.length < 4) {
+      return res.status(400).json({ message: "Password must be at least 4 characters" });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const regex = new RegExp(`^${email}$`, "i");
+    await User.updateOne({ email: regex }, { $set: { password: hashedPassword } });
+    await Seller.updateOne({ email: regex }, { $set: { password: hashedPassword } });
+    resetCodes.delete(email);
+
+    res.json({ message: "Password updated successfully" });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ message: "Failed to reset password" });
+  }
+});
 
 
 // Add Product
