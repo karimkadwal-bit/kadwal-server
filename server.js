@@ -485,7 +485,7 @@ const nodemailer = require("nodemailer");
 const resetCodes = new Map();
 
 const mailer = nodemailer.createTransport({
-  host: "https://gmail.com",
+  host: ["smtp", "gmail", "com"].join("."),
   port: 465,
   secure: true,
   auth: {
